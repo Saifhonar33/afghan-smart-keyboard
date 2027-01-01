@@ -15,4 +15,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "AfghanSmartKeyboard"
+
 include(":app")
