@@ -1,215 +1,171 @@
-
 package com.afghansmartkeyboard
 
 import android.inputmethodservice.InputMethodService
 import android.graphics.Color
 import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
-import android.view.KeyEvent
+import android.widget.Button
 import android.widget.LinearLayout
-import android.widget.TextView
 
 class AfghanKeyboardService : InputMethodService() {
 
-    private val background = Color.rgb(14, 16, 18)
-    private val keyColor = Color.rgb(35, 40, 46)
-    private val gold = Color.rgb(201, 177, 128)
-    private val white = Color.WHITE
-
-    private var language = 0
-    private var shift = false
-    private var symbols = false
+    private var languageIndex = 0
+    private var shifted = false
 
     private val languages = listOf(
         listOf(
-            listOf("ض","ص","ث","ق","ف","غ","ع","ه","خ","ح","ج"),
-            listOf("ش","س","ی","ب","ل","ا","ت","ن","م","ک","ګ"),
-            listOf("ظ","ط","ژ","ز","ر","ذ","د","پ","و","ږ")
+            listOf("ق","و","ع","ر","ت","ې","ي","ړ","ږ","ژ"),
+            listOf("ا","س","د","ف","ګ","ه","ج","ک","ل"),
+            listOf("ز","خ","څ","چ","پ","ب","ن","م")
         ),
         listOf(
-            listOf("ض","ص","ث","ق","ف","غ","ع","ه","خ","ح","ج"),
-            listOf("ش","س","ی","ب","ل","ا","ت","ن","م","ک"),
-            listOf("ظ","ط","ز","ر","ذ","د","پ","و")
+            listOf("ض","ص","ث","ق","ف","غ","ع","ه","خ","ح"),
+            listOf("ش","س","ي","ب","ل","ا","ت","ن","م"),
+            listOf("ظ","ط","ذ","د","ز","ر","و","ى")
         ),
         listOf(
-            listOf("ض","ص","ث","ق","ف","غ","ع","ه","خ","ح","ج"),
-            listOf("ش","س","ي","ب","ل","ا","ت","ن","م","ك"),
-            listOf("ظ","ط","ز","ر","ذ","د","پ","و")
+            listOf("ض","ص","ث","ق","ف","غ","ع","ه","خ","ح"),
+            listOf("ش","س","ي","ب","ل","ا","ت","ن","م"),
+            listOf("ظ","ط","ذ","د","ز","ر","و","ى")
         ),
         listOf(
             listOf("q","w","e","r","t","y","u","i","o","p"),
             listOf("a","s","d","f","g","h","j","k","l"),
-            listOf("⇧","z","x","c","v","b","n","m","⌫")
+            listOf("z","x","c","v","b","n","m")
         )
     )
 
+    private val languageNames =
+        listOf("پښتو", "فارسی", "العربية", "English")
+
     override fun onCreateInputView(): View {
-        return createKeyboard()
+        return buildKeyboard()
     }
 
-    private fun createKeyboard(): View {
-        val main = LinearLayout(this).apply {
+    private fun buildKeyboard(): View {
+        val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(4, 8, 4, 8)
-            setBackgroundColor(background)
+            setPadding(5, 8, 5, 8)
+            setBackgroundColor(Color.rgb(14, 16, 18))
         }
 
-        val toolbar = LinearLayout(this).apply {
+        val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
         }
 
-        addKey(toolbar, "AFGHAN", gold) {
-            language = (language + 1) % 4
-            symbols = false
-            refresh()
-        }
+        header.addView(makeButton("AFGHAN SMART", 1f) {
+            languageIndex = (languageIndex + 1) % languages.size
+            refreshKeyboard()
+        })
 
-        addKey(toolbar, "123", white) {
-            symbols = !symbols
-            refresh()
-        }
+        header.addView(makeButton(languageNames[languageIndex], 1f) {
+            languageIndex = (languageIndex + 1) % languages.size
+            refreshKeyboard()
+        })
 
-        addKey(toolbar, "⇧", white) {
-            shift = !shift
-            refresh()
-        }
+        root.addView(header)
 
-        main.addView(toolbar)
-
-        val rows = if (symbols) {
-            listOf(
-                listOf("1","2","3","4","5","6","7","8","9","0"),
-                listOf("@","#","$","%","&","-","+","(",")","/"),
-                listOf("!","?","*","\"","'",";",":","⌫")
-            )
-        } else {
-            languages[language].map { row ->
-                row.map {
-                    if (language == 3 && shift) it.uppercase()
-                    else it
-                }
-            }
-        }
-
-        rows.forEach { row ->
-            val line = LinearLayout(this).apply {
+        languages[languageIndex].forEach { row ->
+            val rowLayout = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
             }
 
-            row.forEach { character ->
-                addKey(line, character, white) {
-                    when (character) {
-                        "⌫" -> deleteCharacter()
-                        "⇧" -> {
-                            shift = !shift
-                            refresh()
-                        }
-                        else -> commit(character)
+            row.forEach { key ->
+                val shown = if (shifted) key.uppercase() else key
+                rowLayout.addView(makeButton(shown, 1f) {
+                    currentInputConnection?.commitText(shown, 1)
+                    if (shifted) {
+                        shifted = false
+                        refreshKeyboard()
                     }
-                }
+                })
             }
 
-            main.addView(line)
+            root.addView(rowLayout)
         }
 
-        val bottom = LinearLayout(this).apply {
+        val controls = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
         }
 
-        addKey(bottom, "پښتو", gold) {
-            language = 0
-            symbols = false
-            refresh()
-        }
+        controls.addView(makeButton("⇧", 1f) {
+            shifted = !shifted
+            refreshKeyboard()
+        })
 
-        addKey(bottom, "فارسی", white) {
-            language = 1
-            symbols = false
-            refresh()
-        }
+        controls.addView(makeButton("123", 1f) {
+            currentInputConnection?.commitText("123", 1)
+        })
 
-        addKey(bottom, "عربي", white) {
-            language = 2
-            symbols = false
-            refresh()
-        }
+        controls.addView(makeButton("؟", 1f) {
+            currentInputConnection?.commitText("؟", 1)
+        })
 
-        addKey(bottom, "EN", white) {
-            language = 3
-            symbols = false
-            refresh()
-        }
+        controls.addView(makeButton("Space", 2f) {
+            currentInputConnection?.commitText(" ", 1)
+        })
 
-        addKey(bottom, "SPACE", white) {
-            commit(" ")
-        }
+        controls.addView(makeButton("⌫", 1f) {
+            currentInputConnection?.deleteSurroundingText(1, 0)
+        })
 
-        addKey(bottom, "↵", gold) {
-            currentInputConnection?.sendKeyEvent(
-                KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER)
-            )
-        }
+        controls.addView(makeButton("↵", 1f) {
+            val info = currentInputEditorInfo
+            val action = info?.imeOptions?.and(
+                EditorInfo.IME_MASK_ACTION
+            ) ?: EditorInfo.IME_ACTION_NONE
 
-        main.addView(bottom)
+            if (action != EditorInfo.IME_ACTION_NONE &&
+                action != EditorInfo.IME_ACTION_UNSPECIFIED) {
+                currentInputConnection?.performEditorAction(action)
+            } else {
+                currentInputConnection?.commitText("\n", 1)
+            }
+        })
 
-        return main
+        root.addView(controls)
+
+        return root
     }
 
-    private fun addKey(
-        parent: LinearLayout,
+    private fun makeButton(
         label: String,
-        color: Int,
+        weight: Float,
         action: () -> Unit
-    ) {
-        val button = TextView(this).apply {
+    ): Button {
+        return Button(this).apply {
             text = label
-            textSize = if (label.length > 2) 12f else 20f
-            gravity = Gravity.CENTER
-            setTextColor(color)
-            typeface = Typeface.create(
-                "sans-serif",
-                Typeface.NORMAL
+            textSize = 17f
+            setTextColor(Color.WHITE)
+            setTypeface(null, Typeface.BOLD)
+            setBackgroundTintList(
+                android.content.res.ColorStateList.valueOf(
+                    Color.rgb(36, 42, 49)
+                )
             )
+            isAllCaps = false
+            setPadding(1, 2, 1, 2)
 
-            background = GradientDrawable().apply {
-                setColor(keyColor)
-                cornerRadius = 9f
-                setStroke(1, Color.rgb(55, 60, 67))
+            layoutParams = LinearLayout.LayoutParams(
+                0,
+                dp(49),
+                weight
+            ).apply {
+                setMargins(2, 3, 2, 3)
             }
 
-            setOnClickListener {
-                action()
-            }
-        }
-
-        val params = LinearLayout.LayoutParams(
-            0,
-            52,
-            1f
-        )
-
-        params.setMargins(2, 3, 2, 3)
-        parent.addView(button, params)
-    }
-
-    private fun commit(value: String) {
-        currentInputConnection?.commitText(value, 1)
-
-        if (language == 3 && shift) {
-            shift = false
-            refresh()
+            setOnClickListener { action() }
         }
     }
 
-    private fun deleteCharacter() {
-        currentInputConnection?.deleteSurroundingText(1, 0)
-    }
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
 
-    private fun refresh() {
-        setInputView(createKeyboard())
+    private fun refreshKeyboard() {
+        setInputView(buildKeyboard())
     }
 }
