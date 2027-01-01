@@ -1,8 +1,8 @@
-package com.afghan.keyboard
+package com.afghansmartkeyboard
 
 import android.app.Activity
-import android.os.Bundle
 import android.content.Intent
+import android.os.Bundle
 import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
 import android.content.Context
@@ -20,33 +20,33 @@ class MainActivity : Activity() {
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(24, 24, 24, 24)
-            setBackgroundColor(Color.rgb(245, 245, 245))
+            setPadding(28, 28, 28, 28)
+            setBackgroundColor(Color.rgb(14, 16, 18))
         }
 
         val title = TextView(this).apply {
             text = "AFGHAN SMART KEYBOARD"
-            textSize = 25f
-            setTextColor(Color.BLACK)
+            textSize = 23f
+            setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
         }
 
         val subtitle = TextView(this).apply {
-            text = "پښتو • دری • عربي • English"
-            textSize = 20f
+            text = "TITANIUM PREMIUM"
+            textSize = 14f
+            setTextColor(Color.rgb(201, 177, 128))
             gravity = Gravity.CENTER
-            setTextColor(Color.DKGRAY)
         }
 
-        val enable = Button(this).apply {
-            text = "Enable Keyboard"
+        val enableButton = Button(this).apply {
+            text = "1. Enable Keyboard"
             setOnClickListener {
                 startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
             }
         }
 
-        val choose = Button(this).apply {
-            text = "Select Keyboard"
+        val selectButton = Button(this).apply {
+            text = "2. Select Keyboard"
             setOnClickListener {
                 val imm = getSystemService(Context.INPUT_METHOD_SERVICE)
                     as InputMethodManager
@@ -56,8 +56,8 @@ class MainActivity : Activity() {
 
         layout.addView(title)
         layout.addView(subtitle)
-        layout.addView(enable)
-        layout.addView(choose)
+        layout.addView(enableButton)
+        layout.addView(selectButton)
 
         setContentView(layout)
     }
